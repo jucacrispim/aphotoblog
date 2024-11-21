@@ -1,0 +1,7 @@
+# put your requirements here
+ablog>=0.11.11
+pybabel
+pytest==8.3.3
+coverage==7.6.7
+pytest-cover==3.0.0
+pytest-coverage==0.0

@@ -1,0 +1,19 @@
+{% extends "ablog/collection.html" %}
+{% block body %}
+{{super()}}
+
+{% block postlistnav %}
+{% if collection.previous_page %}
+<a href="{{ pathto(collection.previous_page.docname) }}">
+  <span> {{_('Previous')}} </span>
+</a>
+{% endif %}
+
+{% if collection.next_page %}
+<a href="{{ pathto(collection.next_page.docname) }}">
+  <span>{{_('Next')}}</span>
+</a>
+{% endif %}
+{% endblock %}
+
+{% endblock %}

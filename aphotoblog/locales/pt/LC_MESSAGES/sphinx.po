@@ -1,0 +1,74 @@
+# Translations template for PROJECT.
+# Copyright (C) 2024 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2024.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2024-11-16 10:36-0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.16.0\n"
+
+#: aphotoblog/posts.py:28
+msgid "Authors"
+msgstr "Autores"
+
+#: aphotoblog/posts.py:28
+msgid "Posts by"
+msgstr "Posts por"
+
+#: aphotoblog/posts.py:29
+msgid "Locations"
+msgstr "Lugares"
+
+#: aphotoblog/posts.py:29
+msgid "Posts from"
+msgstr "Posts de"
+
+#: aphotoblog/posts.py:30
+msgid "Languages"
+msgstr "Idiomas"
+
+#: aphotoblog/posts.py:30 aphotoblog/posts.py:31
+msgid "Posts in"
+msgstr "Posts em"
+
+#: aphotoblog/posts.py:31
+msgid "Categories"
+msgstr "Categorias"
+
+#: aphotoblog/posts.py:32
+msgid "All posts"
+msgstr "Todos os posts"
+
+#: aphotoblog/posts.py:32
+msgid "Posted in"
+msgstr "Postado em"
+
+#: aphotoblog/posts.py:33
+msgid "Tags"
+msgstr "Tags"
+
+#: aphotoblog/posts.py:33
+msgid "Posts tagged"
+msgstr "Posts tagueados"
+
+#: aphotoblog/posts.py:60
+msgid "All Posts"
+msgstr "Todos os posts"
+
+#: aphotoblog/posts.py:61
+msgid "All"
+msgstr "Todos"
+
+#: aphotoblog/posts.py:79
+msgid "Drafts"
+msgstr "Rascunhos"
