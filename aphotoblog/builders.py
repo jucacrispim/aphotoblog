@@ -4,7 +4,7 @@ import logging
 
 from PIL import Image
 
-from sphinx.builders.html import StandaloneHTMLBuilder
+from sphinx.builders.dirhtml import DirectoryHTMLBuilder
 
 from sphinx.environment.adapters.asset import ImageAdapter
 from sphinx.util.display import status_iterator
@@ -16,7 +16,7 @@ from .photos import THUMBNAILS_DIR
 logger = logging.getLogger(__name__)
 
 
-class APhotoBlogBuilder(StandaloneHTMLBuilder):
+class APhotoBlogBuilder(DirectoryHTMLBuilder):
 
     name = 'aphotoblogbuilder'
 

@@ -11,9 +11,9 @@ def test_blog_pages(app):
     assert app.statuscode == 0
 
     paths = [
-        "blog/p/3.html",
-        'blog/tag/a-tag/p/2.html',
-        'blog/the-redir-page.html',
+        "blog/p/3/index.html",
+        'blog/tag/a-tag/p/2/index.html',
+        'blog/the-redir-page/index.html',
     ]
     for p in paths:
         page_path = app.outdir / p
@@ -28,13 +28,13 @@ def test_blog_pages_only_one_page(app):
     assert app.statuscode == 0
 
     paths = [
-        "blog.html",
-        'blog/tag/a-tag.html'
+        "blog/index.html",
+        'blog/tag/a-tag/index.html'
     ]
 
     bad_paths = [
-        "blog/p/3.html",
-        'blog/tag/a-tag/p/2.html'
+        "blog/p/3/index.html",
+        'blog/tag/a-tag/p/2/index.html'
     ]
 
     for p in paths:
@@ -53,13 +53,13 @@ def test_blog_pages_without_pagination(app):
     assert app.statuscode == 0
 
     paths = [
-        "blog.html",
-        'blog/tag/a-tag.html'
+        "blog/index.html",
+        'blog/tag/a-tag/index.html'
     ]
 
     bad_paths = [
-        "blog/p/3.html",
-        'blog/tag/a-tag/p/2.html'
+        "blog/p/3/index.html",
+        'blog/tag/a-tag/p/2/index.html'
     ]
 
     for p in paths:
@@ -78,7 +78,7 @@ def test_photo(app):
     assert app.statuscode == 0
 
     paths = [
-        'photos.html',
+        'photos/index.html',
         '_images/thumbnails/bla.jpg'
     ]
 
