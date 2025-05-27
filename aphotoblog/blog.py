@@ -12,12 +12,15 @@ class PaginatedCatalog:
         self.catalog = catalog
         self.docname = self.catalog.docname
         pages = []
-
+        page_size = getattr(self.catalog.blog.app.config,
+                            'aphotoblog_page_size', None)
         for collection in self.catalog:
             pages += _get_pages(
                 self.catalog.blog.blog,
                 self.catalog.blog.app.config,
-                collection)
+                collection,
+                PaginatedCollection,
+                page_size)
 
         self.pages = pages
 
@@ -29,11 +32,29 @@ class PaginatedCollection(Collection):
     previous_page = None
 
 
-class PaginatedBlog(Blog):
+class PhotoCollection(PaginatedCollection):
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._photos = []
+
+    def __iter__(self):
+        r = sorted(self._photos, key=lambda p: p.date, reverse=True)
+        for p in r:
+            yield p
+
+    def add(self, photo):
+        self._photos.append(photo)
+
+
+class PhotoBlog(Blog):
     """A blog with paginated post list."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if not hasattr(self, 'photos'):
+            self._aphotoblog_init()
+
         self.paginated_catalogs = [
             PaginatedCatalog(_("Authors"), _("Posts by"), self.author),
             PaginatedCatalog(_("Locations"), _("Posts in"), self.location),
@@ -42,28 +63,55 @@ class PaginatedBlog(Blog):
             PaginatedCatalog(_("All posts"), _("Posted in"), self.archive),
             PaginatedCatalog(_("Tags"), _("Posts tagged"), self.tags),
         ]
-        self.pages = _get_pages(self.blog, self.app.config, self.posts)
+        page_size = getattr(self.app.config, 'aphotoblog_page_size', None)
+        self.pages = _get_pages(self.blog, self.app.config, self.posts,
+                                PaginatedCollection, page_size)
+        photo_page_size = getattr(
+            self.app.config, 'aphotoblog_photo_page_size', None)
+        self.photo_pages = _get_pages(self.blog, self.app.config, self.photos,
+                                      PhotoCollection, photo_page_size)
+
+    def _aphotoblog_init(self):
+        self.photos = self.blog['photos'] = PhotoCollection(
+            self.blog, 'photos', path=self.app.config.photos_path)
+        self.photos.docname = _('photos')
+
+    def register_photo(self, docname, info):
+        photo = Photo(self, docname, info)
+        self.photos.add(photo)
 
 
-def _get_pages(blog, config, collection):
-    page_size = getattr(config, 'aphotoblog_page_size', None)
-    if page_size is None:
+class Photo:
+
+    def __init__(self, blog, docname, info):
+        self.blog = blog
+        self.docname = docname
+        self.info = info
+        self.date = info['date']
+        self.img_uri = info['uri']
+        self.thumbnail_uri = info['thumbnail_uri']
+
+
+def _get_pages(blog, config, collection, paginated_cls, page_size):
+    if page_size is None or len(collection) == 0:
         return [collection]
 
     pages = []
     i = 0
-    allposts = list(collection)
+    j = 0
+    allitems = list(collection)
+
     for j in range(0, len(collection), page_size):
         if j == 0:
             continue
 
-        posts = allposts[i:j]
-        page = PaginatedCollection(blog, collection.label, collection.name)
-        for post in posts:
-            page.add(post)
+        items = allitems[i:j]
+        page = paginated_cls(blog, collection.label, collection.name)
+        for item in items:
+            page.add(item)
 
         if pages:
-            page.docname = f'{collection.docname}/page' + str(
+            page.docname = f'{collection.docname}/p/' + str(
                 len(pages) + 1)
             pages[-1].next_page = page
             page.previous_page = pages[-1]
@@ -73,12 +121,12 @@ def _get_pages(blog, config, collection):
         pages.append(page)
         i = j
 
-    if j < len(allposts):  # pragma no branch
-        page = PaginatedCollection(blog, "posts-page", "Posts")
-        for post in allposts[j:]:
-            page.add(post)
+    if j < len(allitems):  # pragma no branch
+        page = paginated_cls(blog, collection.page, collection.name)
+        for item in allitems[j:]:
+            page.add(item)
             if pages:
-                page.docname = f'{collection.docname}/page' + str(
+                page.docname = f'{collection.docname}/p/' + str(
                     len(pages) + 1)
                 page.previous_page = pages[-1]
                 pages[-1].next_page = page

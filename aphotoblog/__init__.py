@@ -5,7 +5,7 @@ import os
 import ablog
 from ablog import config_inited, html_page_context, MESSAGE_CATALOG_NAME
 from ablog import builder_inited as builder_inited_base
-from ablog.blog import CONFIG
+from ablog.blog import CONFIG, require_config_type
 from ablog.post import (
     CheckFrontMatter,
     PostDirective,
@@ -20,7 +20,9 @@ from ablog.post import (
 )
 from sphinx.jinja2glue import SphinxFileSystemLoader
 
+from .builders import APhotoBlogBuilder
 from .posts import generate_archive_pages
+from .photos import PhotoDirective, process_photos, generate_photo_pages
 
 
 __version__ = '0.1'
@@ -28,7 +30,9 @@ __version__ = '0.1'
 
 CONFIG += [
     ('aphotoblog_page_size', None, True),
+    ('aphotoblog_photo_page_size', None, True),
     ('aphotoblog_post_summary', True, True),
+    ("photos_path", "photos", True, require_config_type(str)),
 ]
 
 
@@ -50,16 +54,21 @@ def setup(app):
     app.require_sphinx("6.2")
     for args in CONFIG:
         app.add_config_value(*args[:3])
+
+    app.add_builder(APhotoBlogBuilder)
     app.add_directive("post", PostDirective)
     app.add_directive("postlist", PostListDirective)
+    app.add_directive("photo", PhotoDirective)
     app.connect("config-inited", config_inited)
     app.connect("builder-inited", builder_inited)
     app.connect("doctree-read", process_posts)
+    app.connect("doctree-read", process_photos)
     app.connect("env-purge-doc", purge_posts)
     app.connect("doctree-resolved", process_postlist)
     app.connect("missing-reference", missing_reference)
     app.connect("html-collect-pages", generate_archive_pages)
     app.connect("html-collect-pages", generate_atom_feeds)
+    app.connect('html-collect-pages', generate_photo_pages)
     app.connect("html-page-context", html_page_context)
     app.add_transform(CheckFrontMatter)
     app.add_directive("update", UpdateDirective)

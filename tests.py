@@ -3,7 +3,7 @@
 import pytest
 
 
-@pytest.mark.sphinx("html", testroot="pages")
+@pytest.mark.sphinx("aphotoblogbuilder", testroot="pages")
 def test_blog_pages(app):
 
     app.build()
@@ -11,8 +11,8 @@ def test_blog_pages(app):
     assert app.statuscode == 0
 
     paths = [
-        "blog/page3.html",
-        'blog/tag/a-tag/page2.html',
+        "blog/p/3.html",
+        'blog/tag/a-tag/p/2.html',
         'blog/the-redir-page.html',
     ]
     for p in paths:
@@ -20,7 +20,7 @@ def test_blog_pages(app):
         assert (page_path).exists()
 
 
-@pytest.mark.sphinx("html", testroot="nopages")
+@pytest.mark.sphinx("aphotoblogbuilder", testroot="nopages")
 def test_blog_pages_only_one_page(app):
 
     app.build()
@@ -33,8 +33,8 @@ def test_blog_pages_only_one_page(app):
     ]
 
     bad_paths = [
-        "blog/page3.html",
-        'blog/tag/a-tag/page2.html'
+        "blog/p/3.html",
+        'blog/tag/a-tag/p/2.html'
     ]
 
     for p in paths:
@@ -46,7 +46,7 @@ def test_blog_pages_only_one_page(app):
         assert not (page_path).exists()
 
 
-@pytest.mark.sphinx("html", testroot="nopagination")
+@pytest.mark.sphinx("aphotoblogbuilder", testroot="nopagination")
 def test_blog_pages_without_pagination(app):
     app.build()
 
@@ -58,8 +58,8 @@ def test_blog_pages_without_pagination(app):
     ]
 
     bad_paths = [
-        "blog/page3.html",
-        'blog/tag/a-tag/page2.html'
+        "blog/p/3.html",
+        'blog/tag/a-tag/p/2.html'
     ]
 
     for p in paths:
@@ -69,3 +69,19 @@ def test_blog_pages_without_pagination(app):
     for p in bad_paths:
         page_path = app.outdir / p
         assert not (page_path).exists()
+
+
+@pytest.mark.sphinx("aphotoblogbuilder", testroot="photos")
+def test_photo(app):
+    app.build()
+
+    assert app.statuscode == 0
+
+    paths = [
+        'photos.html',
+        '_images/thumbnails/bla.jpg'
+    ]
+
+    for p in paths:
+        page_path = app.outdir / p
+        assert (page_path).exists()

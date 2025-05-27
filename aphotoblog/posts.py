@@ -2,7 +2,7 @@
 
 from ablog.post import _
 
-from .blog import PaginatedBlog
+from .blog import PhotoBlog
 
 
 COLLECTION_TEMPLATE = 'aphotoblog/collection.html'
@@ -13,7 +13,7 @@ def generate_archive_pages(app):
     Generate archive pages for all posts, categories, tags, authors, and
     drafts.
     """
-    blog = PaginatedBlog(app)
+    blog = PhotoBlog(app)
 
     for post in blog.posts:
         for redirect in post.redirect:
@@ -51,7 +51,6 @@ def generate_archive_pages(app):
         "parents": [],
         "title": _("All Posts"),
         "header": _("All"),
-        "collection": blog.posts,
         "summary": summary,
         "atom_feed": atom_feed,
         "feed_path": blog.blog_path,

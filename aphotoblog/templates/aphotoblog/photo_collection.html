@@ -1,0 +1,11 @@
+{%- extends "page.html" %}
+{% block body %}
+
+<div class="aphotoblog-photo-container">
+  {% for photo in photos %}
+    <img src="{{ pathto(photo.thumbnail_uri, 1) }}"/>
+  {% endfor %}
+
+</div>
+
+{% endblock body %}
