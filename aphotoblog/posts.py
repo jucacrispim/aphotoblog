@@ -5,6 +5,8 @@ from ablog.post import _
 from .blog import PhotoBlog
 
 
+REDIRECT_TEMPLATE = "ablog/redirect.html"
+CATALOG_TEMPLATE = "ablog/catalog.html"
 COLLECTION_TEMPLATE = 'aphotoblog/collection.html'
 
 
@@ -18,7 +20,7 @@ def generate_archive_pages(app):
     for post in blog.posts:
         for redirect in post.redirect:
             yield (redirect, {"redirect": post.docname, "post": post},
-                   "ablog/redirect.html")
+                   REDIRECT_TEMPLATE)
 
     atom_feed = bool(blog.blog_baseurl)
     feed_archives = blog.blog_feed_archives
@@ -31,7 +33,7 @@ def generate_archive_pages(app):
                    "header": catalog.header,
                    "catalog": catalog.catalog, "summary": True}
 
-        yield (catalog.docname, context, "ablog/catalog.html")
+        yield (catalog.docname, context, CATALOG_TEMPLATE)
 
         for collection in catalog.pages:
             context = {

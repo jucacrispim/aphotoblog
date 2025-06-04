@@ -11,7 +11,6 @@ from .blog import PhotoBlog
 
 DT_FMT = '%Y-%m-%d'
 IMAGES_DIR = '_images'
-THUMBNAILS_DIR = 'thumbnails'
 PHOTO_COLLECTION_TEMPLATE = 'aphotoblog/photo_collection.html'
 
 
@@ -30,8 +29,7 @@ class PhotoDirective(Image):
         reference = directives.uri(self.arguments[0])
         self.options['uri'] = reference
         _, fname = reference.rsplit('/', 1)
-        thumbs = '/'.join([IMAGES_DIR, THUMBNAILS_DIR, fname])
-        self.options['thumbnail_uri'] = thumbs.lstrip('/')
+        self.options['fname'] = fname
         dt = self.options.get('date')
         if dt:
             self.options['date'] = datetime.strptime(dt, DT_FMT)
@@ -43,15 +41,32 @@ class PhotoDirective(Image):
 
 
 def process_photos(app, doctree):
+    """Saves the photos to the app env. Marks all photos docs as orphans
+    to avoid warning on build."""
     env = app.builder.env
-    blog = PhotoBlog(app)
     docname = env.docname
+    aphotoblog_photos = getattr(env, 'aphotoblog_photos', {})
+
     photo_nodes = list(doctree.findall(PhotoNode))
     for photo_node in photo_nodes:
+        title = doctree.children[0].children[0].astext()
+        photo_node['title'] = title
+        aphotoblog_photos[docname] = photo_node
+        env.metadata[docname]['orphan'] = True
+    env.aphotoblog_photos = aphotoblog_photos
+
+
+def register_photos(app, env):
+    """Register the photos in PhotoBlog"""
+
+    blog = PhotoBlog(app)
+
+    for docname, photo_node in env.aphotoblog_photos.items():
         blog.register_photo(docname, photo_node)
 
 
 def generate_photo_pages(app):
+    """Generate the pages for the photo list"""
 
     blog = PhotoBlog(app)
     for page in blog.photo_pages:

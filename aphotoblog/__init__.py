@@ -22,7 +22,12 @@ from sphinx.jinja2glue import SphinxFileSystemLoader
 
 from .builders import APhotoBlogBuilder
 from .posts import generate_archive_pages
-from .photos import PhotoDirective, process_photos, generate_photo_pages
+from .photos import (
+    PhotoDirective,
+    process_photos,
+    generate_photo_pages,
+    register_photos
+)
 
 
 __version__ = '0.1'
@@ -64,6 +69,7 @@ def setup(app):
     app.connect("doctree-read", process_posts)
     app.connect("doctree-read", process_photos)
     app.connect("env-purge-doc", purge_posts)
+    app.connect("env-updated", register_photos)
     app.connect("doctree-resolved", process_postlist)
     app.connect("missing-reference", missing_reference)
     app.connect("html-collect-pages", generate_archive_pages)

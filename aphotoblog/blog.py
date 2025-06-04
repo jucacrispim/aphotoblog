@@ -4,6 +4,72 @@ from ablog.blog import Blog, Collection
 from ablog.post import _
 
 
+class PhotoBlog(Blog):
+    """A blog with paginated post and photo list list."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not hasattr(self, 'photos'):
+            self._aphotoblog_init()
+
+        self.paginated_catalogs = [
+            PaginatedCatalog(_("Authors"), _("Posts by"), self.author),
+            PaginatedCatalog(_("Locations"), _("Posts in"), self.location),
+            PaginatedCatalog(_("Languages"), _("Posts in"), self.language),
+            PaginatedCatalog(_("Categories"), _("Posts in"), self.category),
+            PaginatedCatalog(_("All posts"), _("Posted in"), self.archive),
+            PaginatedCatalog(_("Tags"), _("Posts tagged"), self.tags),
+        ]
+        page_size = getattr(self.app.config, 'aphotoblog_page_size', None)
+        self.pages = _get_pages(self.blog, self.posts,
+                                PaginatedCollection, page_size)
+        photo_page_size = getattr(
+            self.app.config, 'aphotoblog_photo_page_size', None)
+        self.photo_pages = _get_pages(self.blog, self.photos,
+                                      PhotoCollection, photo_page_size)
+
+    def register_photo(self, docname, info):
+        photo = Photo(self, docname, info)
+        self.photos.add(photo)
+        link_photos(self.photos)
+
+    def _aphotoblog_init(self):
+        self.photos = self.blog['photos'] = PhotoCollection(
+            self.blog, 'photos', path=self.app.config.photos_path)
+        self.photos.docname = self.app.config.photos_path
+
+
+class Photo:
+
+    def __init__(self, blog, docname, info):
+        self.blog = blog
+        self.docname = docname
+        self.info = info
+        self.title = info['title']
+        self.date = info['date']
+        self.img_uri = info['uri']
+        self.fname = info['fname']
+        self._next = None
+        self._prev = None
+
+    @property
+    def next(self):
+        return self._next
+
+    @next.setter
+    def next(self, post):
+        self._next = post
+
+    @property
+    def prev(self):
+        return self._prev
+
+    @prev.setter
+    def prev(self, post):
+
+        self._prev = post
+
+
 class PaginatedCatalog:
 
     def __init__(self, title, header, catalog):
@@ -17,7 +83,6 @@ class PaginatedCatalog:
         for collection in self.catalog:
             pages += _get_pages(
                 self.catalog.blog.blog,
-                self.catalog.blog.app.config,
                 collection,
                 PaginatedCollection,
                 page_size)
@@ -37,62 +102,35 @@ class PhotoCollection(PaginatedCollection):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._photos = []
+        self._photos_dict = {}
 
     def __iter__(self):
         r = sorted(self._photos, key=lambda p: p.date, reverse=True)
         for p in r:
             yield p
 
+    def __getitem__(self, key):
+        return self._photos_dict[key]
+
+    def __len__(self):
+        return len(self._photos)
+
     def add(self, photo):
         self._photos.append(photo)
+        self._photos_dict[photo.docname] = photo
 
 
-class PhotoBlog(Blog):
-    """A blog with paginated post list."""
+def link_photos(photos):
+    photos = list(photos)
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if not hasattr(self, 'photos'):
-            self._aphotoblog_init()
-
-        self.paginated_catalogs = [
-            PaginatedCatalog(_("Authors"), _("Posts by"), self.author),
-            PaginatedCatalog(_("Locations"), _("Posts in"), self.location),
-            PaginatedCatalog(_("Languages"), _("Posts in"), self.language),
-            PaginatedCatalog(_("Categories"), _("Posts in"), self.category),
-            PaginatedCatalog(_("All posts"), _("Posted in"), self.archive),
-            PaginatedCatalog(_("Tags"), _("Posts tagged"), self.tags),
-        ]
-        page_size = getattr(self.app.config, 'aphotoblog_page_size', None)
-        self.pages = _get_pages(self.blog, self.app.config, self.posts,
-                                PaginatedCollection, page_size)
-        photo_page_size = getattr(
-            self.app.config, 'aphotoblog_photo_page_size', None)
-        self.photo_pages = _get_pages(self.blog, self.app.config, self.photos,
-                                      PhotoCollection, photo_page_size)
-
-    def _aphotoblog_init(self):
-        self.photos = self.blog['photos'] = PhotoCollection(
-            self.blog, 'photos', path=self.app.config.photos_path)
-        self.photos.docname = _('photos')
-
-    def register_photo(self, docname, info):
-        photo = Photo(self, docname, info)
-        self.photos.add(photo)
+    photos[0].prev = photos[-1].next = None
+    for i in range(1, len(photos)):
+        photo = photos[i]
+        photos[i - 1].next = photo
+        photo.prev = photos[i - 1]
 
 
-class Photo:
-
-    def __init__(self, blog, docname, info):
-        self.blog = blog
-        self.docname = docname
-        self.info = info
-        self.date = info['date']
-        self.img_uri = info['uri']
-        self.thumbnail_uri = info['thumbnail_uri']
-
-
-def _get_pages(blog, config, collection, paginated_cls, page_size):
+def _get_pages(blog, collection, paginated_cls, page_size):
     if page_size is None or len(collection) == 0:
         return [collection]
 

@@ -3,7 +3,7 @@
 
 <div class="aphotoblog-photo-container">
   {% for photo in photos %}
-    <img src="{{ pathto(photo.thumbnail_uri, 1) }}"/>
+  <a href="{{pathto(photo.docname)}}"><img src="{{ thumbnail(photo) }}"/></a>
   {% endfor %}
 
 </div>

@@ -4,7 +4,7 @@ echo "\nChecking coverage for Python code\n"
 
 COV_THRESHOLD=100;
 SOURCE_DIR=aphotoblog
-pytest tests.py --cov=$SOURCE_DIR --cov-report= ;
+pytest tests/unit --cov=$SOURCE_DIR --cov-report= ;
 ERROR=$?;
 
 COV_REPORT=`coverage report -m`;

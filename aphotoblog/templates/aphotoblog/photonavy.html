@@ -1,0 +1,16 @@
+<div class="rst-footer-buttons" role="navigation" aria-label="footer navigation">
+
+{% if item.next %}
+  <a href="{{ pathto(item.next.docname) }}" class="btn btn-neutral float-right" title="{{item.next.title}}">
+    {{item.next.title}}
+    <span class="fa fa-arrow-circle-right"></span>
+  </a>
+{% endif %}
+
+{% if item.prev %}
+  <a href="{{ pathto(item.prev.docname) }}" class="btn btn-neutral float-left" title="{{item.prev.title}}">{{item.prev.title}}
+    <span class="fa fa-arrow-circle-left"></span>
+  </a>
+{% endif %}
+
+</div>
