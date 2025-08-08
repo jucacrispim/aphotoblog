@@ -125,7 +125,7 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
     def _check_is_vertical(self, photo):
         """Checks if an image of a photo is vertical (height > width)"""
         img_path = photo.img_uri
-        img = Image.open(img_path)
+        img = Image.open(self.srcdir / img_path)
         w, h = img.size
         return h > w
 
