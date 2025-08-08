@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from datetime import datetime
+import os
 
 from docutils import nodes
 from docutils.parsers.rst import directives
@@ -35,11 +36,11 @@ class PhotoDirective(Image):
         self.options['fname'] = fname
         dt = self.options.get('date')
         if dt:
-            for fmt in DT_FMTS:
+            for fmt in DT_FMTS:  # pragma no branch
                 try:
                     self.options['date'] = datetime.strptime(dt, fmt)
 
-                except Exception:
+                except Exception:  # pragma no cover
                     continue
                 break
         else:
@@ -72,6 +73,20 @@ def register_photos(app, env):
 
     for docname, photo_node in env.aphotoblog_photos.items():
         blog.register_photo(docname, photo_node)
+
+
+def purge_photos(app, env, docname):
+    """
+    Remove photo and reference to it from the standard domain when its document
+    is removed or changed.
+    """
+
+    if hasattr(env, "aphotoblog_photos"):  # pragma no branch
+        env.aphotoblog_photos.pop(docname, None)
+
+    filename = os.path.split(docname)[1]
+    env.domains["std"].data["labels"].pop(filename, None)
+    env.domains["std"].data["anonlabels"].pop(filename, None)
 
 
 def generate_photo_pages(app):

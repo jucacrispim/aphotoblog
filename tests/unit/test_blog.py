@@ -12,19 +12,22 @@ PHOTO_INFOS = [
         'docname': 'a-photo',
         'date': datetime(2023, 10, 10),
         'uri': '/bla/a-aphoto.jpg',
-        'fname': 'a-photo.jpg'
+        'fname': 'a-photo.jpg',
+        'title': 'a photo',
     },
     {
         'docname': 'b-photo',
         'date': datetime(2024, 10, 10),
         'uri': '/bla/b-aphoto.jpg',
-        'fname': 'b-photo.jpg'
+        'fname': 'b-photo.jpg',
+        'title': 'b photo',
     },
     {
         'docname': 'c-photo',
         'date': datetime(2022, 10, 10),
         'uri': '/bla/c-aphoto.jpg',
-        'fname': 'c-photo.jpg'
+        'fname': 'c-photo.jpg',
+        'title': 'c photo',
     }
 ]
 
@@ -74,7 +77,8 @@ def test_aphotoblog_register_photos():
     docname = 'somephoto'
     info = {'date': datetime.now(UTC),
             'uri': '/some/photo.jpg',
-            'fname': 'photo.jpg'}
+            'fname': 'photo.jpg',
+            'title': 'Some photo'}
 
     blg.register_photo(docname, info)
 

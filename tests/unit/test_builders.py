@@ -59,9 +59,11 @@ def test_gen_thumbnails_without_images():
 
 def test_handle_page_with_photo(mocker):
     doctree = new_document("")
+    doctree.children.append(new_document(""))
+    doctree.children[0].children.append(new_document(""))
     docname = TEST_APP.builder.env.docname
     node = PhotoNode()
-    node['uri'] = './imgs/bla.jpg'
+    node['uri'] = 'testdata/test-aphotoblog/photos/imgs/bla.jpg'
     node['fname'] = 'bla.jpg'
     node['date'] = datetime.now()
     doctree.append(node)

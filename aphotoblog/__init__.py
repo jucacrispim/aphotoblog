@@ -26,7 +26,8 @@ from .photos import (
     PhotoDirective,
     process_photos,
     generate_photo_pages,
-    register_photos
+    register_photos,
+    purge_photos,
 )
 
 
@@ -71,6 +72,7 @@ def setup(app):
     app.connect("doctree-read", process_posts)
     app.connect("doctree-read", process_photos)
     app.connect("env-purge-doc", purge_posts)
+    app.connect("env-purge-doc", purge_photos)
     app.connect("env-updated", register_photos)
     app.connect("doctree-resolved", process_postlist)
     app.connect("missing-reference", missing_reference)

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from datetime import datetime
+import os
 from unittest.mock import Mock
 
 from docutils.utils import new_document
@@ -36,6 +37,8 @@ def test_photo_directive_run_with_date():
 
 def test_process_photos():
     doctree = new_document("")
+    doctree.children.append(new_document(""))
+    doctree.children[0].children.append(new_document(""))
     docname = TEST_APP.builder.env.docname
     doctree.append(photos.PhotoNode())
 
@@ -50,6 +53,8 @@ def test_process_photos():
 
 def test_register_photos():
     doctree = new_document("")
+    doctree.children.append(new_document(""))
+    doctree.children[0].children.append(new_document(""))
     docname = TEST_APP.builder.env.docname
     node = photos.PhotoNode()
     node['uri'] = './imgs/bla.jpg'
@@ -68,6 +73,8 @@ def test_register_photos():
 
 def test_generate_photo_pages():
     doctree = new_document("")
+    doctree.children.append(new_document(""))
+    doctree.children[0].children.append(new_document(""))
     node = photos.PhotoNode()
     node['uri'] = './imgs/bla.jpg'
     node['fname'] = 'bla.jpg'
@@ -88,3 +95,20 @@ def test_generate_photo_pages():
     assert returned == expected
 
     TEST_APP.builder.env = get_env()
+
+
+def test_purge_photos():
+    app = Mock()
+    env = Mock()
+    docname = 'some/doc.rst'
+    filename = os.path.split(docname)[1]
+    stddomain = Mock()
+    stddomain.data = {'labels': {filename: Mock()},
+                      'anonlabels': {filename: Mock()}}
+    env.aphotoblog_photos = {docname: Mock()}
+    env.domains = {"std": stddomain}
+    photos.purge_photos(app, env, docname)
+
+    assert docname not in env.aphotoblog_photos
+    assert filename not in stddomain.data['labels']
+    assert filename not in stddomain.data['anonlabels']
