@@ -26,6 +26,8 @@ def generate_archive_pages(app):
     feed_archives = blog.blog_feed_archives
     blog_path = blog.blog_path
     summary = getattr(app.config, 'aphotoblog_post_summary', True)
+    parlante_url = getattr(app.config, 'parlante_url')
+    parlante_client_id = getattr(app.config, "parlante_client_id")
 
     for catalog in blog.paginated_catalogs:
 
@@ -44,6 +46,8 @@ def generate_archive_pages(app):
                 "summary": summary,
                 "feed_path": collection.path if feed_archives else blog_path,
                 "archive_feed": atom_feed and feed_archives,
+                "parlante_url": parlante_url,
+                "parlante_client_id": parlante_client_id,
             }
             context["feed_title"] = context["title"]
 
@@ -56,6 +60,8 @@ def generate_archive_pages(app):
         "summary": summary,
         "atom_feed": atom_feed,
         "feed_path": blog.blog_path,
+        "parlante_url": parlante_url,
+        "parlante_client_id": parlante_client_id,
     }
 
     for i, page in enumerate(blog.pages):

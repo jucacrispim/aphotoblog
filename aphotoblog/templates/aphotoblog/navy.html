@@ -8,8 +8,8 @@
 {% endif %}
 
 {% if item.next %}
-  <a href="{{ pathto(item.next.docname) }}" class="btn btn-neutral float-left" title="{{item.next.title}}">{{item.next.title}}
-    <span class="fa fa-arrow-circle-left"></span>
+  <a href="{{ pathto(item.next.docname) }}" class="btn btn-neutral float-left" title="{{item.next.title}}">    <span class="fa fa-arrow-circle-left"></span>
+{{item.next.title}}
   </a>
 {% endif %}
 

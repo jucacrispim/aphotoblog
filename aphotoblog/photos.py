@@ -9,7 +9,10 @@ from docutils.parsers.rst.directives.images import Image
 from .blog import PhotoBlog
 
 
-DT_FMT = '%Y-%m-%d'
+DT_FMTS = [
+    '%Y-%m-%d',
+    '%Y-%m-%d %H:%M'
+]
 IMAGES_DIR = '_images'
 PHOTO_COLLECTION_TEMPLATE = 'aphotoblog/photo_collection.html'
 
@@ -32,7 +35,13 @@ class PhotoDirective(Image):
         self.options['fname'] = fname
         dt = self.options.get('date')
         if dt:
-            self.options['date'] = datetime.strptime(dt, DT_FMT)
+            for fmt in DT_FMTS:
+                try:
+                    self.options['date'] = datetime.strptime(dt, fmt)
+
+                except Exception:
+                    continue
+                break
         else:
             self.options['date'] = datetime.now()
 

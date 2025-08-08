@@ -1,7 +1,13 @@
 {%- extends "page.html" %}
 
 {% block body %}
-{{body}}
-
+<div class="aphotoblog-photo-item-container {% if is_vertical %} img-vertical {% endif %}">
+  {{body}}
+<div class="aphotoblog-photo-nav-comments-container">
 {% include "aphotoblog/photonavy.html" %}
+{% include "aphotoblog/comments.html" %}
+</div>
+</div>
+
+
 {% endblock %}

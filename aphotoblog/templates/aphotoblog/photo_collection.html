@@ -1,6 +1,10 @@
 {%- extends "page.html" %}
+{% block content %}
+<div class="aphotoblog-photo-collection-content">
+  {{ super() }}
+</div>
+{% endblock content %}
 {% block body %}
-
 <div class="aphotoblog-photo-container">
   {% for photo in photos %}
   <a href="{{pathto(photo.docname)}}"><img src="{{ thumbnail(photo) }}"/></a>

@@ -47,6 +47,7 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
 
         if page_type == 'photo':
             item = blog.photos[pagename]
+            ctx['is_vertical'] = self._check_is_vertical(item)
 
         elif page_type == 'post':
             item = blog.posts[pagename]
@@ -120,6 +121,13 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
 
         else:
             return 'page'
+
+    def _check_is_vertical(self, photo):
+        """Checks if an image of a photo is vertical (height > width)"""
+        img_path = photo.img_uri
+        img = Image.open(img_path)
+        w, h = img.size
+        return h > w
 
 
 def _crop_image(img, size):
