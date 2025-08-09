@@ -71,6 +71,32 @@ def test_register_photos():
     TEST_APP.builder.env = get_env()
 
 
+def test_register_photos_with_photo_to_rebuild():
+    doctree = new_document("")
+    doctree.children.append(new_document(""))
+    doctree.children[0].children.append(new_document(""))
+    docname = TEST_APP.builder.env.docname
+    node = photos.PhotoNode()
+    node['uri'] = './imgs/bla.jpg'
+    node['fname'] = 'bla.jpg'
+    node['date'] = datetime.now()
+    doctree.append(node)
+    photos.process_photos(TEST_APP, doctree)
+    mock_photo = Mock()
+    mock_photo.next = Mock()
+    mock_photo.prev = Mock()
+    TEST_APP.builder.env.aphotoblog_photo_collection = {
+        docname: {'next': Mock(), 'prev': Mock()}}
+
+    photos.register_photos(TEST_APP, TEST_APP.builder.env)
+
+    blog = photos.PhotoBlog(TEST_APP)
+    assert blog.photos[docname]
+    assert TEST_APP.builder.env.aphotoblog_photos_to_rebuild[docname]
+
+    TEST_APP.builder.env = get_env()
+
+
 def test_generate_photo_pages():
     doctree = new_document("")
     doctree.children.append(new_document(""))
@@ -112,3 +138,11 @@ def test_purge_photos():
     assert docname not in env.aphotoblog_photos
     assert filename not in stddomain.data['labels']
     assert filename not in stddomain.data['anonlabels']
+
+
+def test_photo_node_astext():
+    n = photos.PhotoNode()
+    n['uri'] = '/some/file.jpg'
+    r = n.astext()
+
+    assert r == '/some/file.jpg'

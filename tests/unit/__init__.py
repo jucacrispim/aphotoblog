@@ -14,6 +14,7 @@ class TestEnv:
     def __init__(self):
         self.docname = 'testdoc'
         self.metadata = defaultdict(dict)
+        self.config = TestConfig()
 
     def set_versioning_method(self, *args, **kwargs):
         pass
@@ -69,8 +70,11 @@ class TestConfig:
         return {}
 
 
+TEST_BUILDER = Mock(env=get_env(),
+                    get_relative_uri=lambda a, b: f'../{a}/')
+
 TEST_APP = Mock(config=TestConfig(),
-                builder=Mock(env=get_env()),
+                builder=TEST_BUILDER,
                 env=get_env(),
                 srcdir=TEST_DATA_DIR,
                 confdir=TEST_DATA_DIR,

@@ -5,7 +5,7 @@ from datetime import datetime, UTC
 
 from aphotoblog import blog
 
-from tests.unit import TEST_APP
+from tests.unit import TEST_APP, get_env
 
 PHOTO_INFOS = [
     {
@@ -47,6 +47,18 @@ def test_get_pages():
     assert len(pages[0]) == 1
     assert len(pages[1]) == 1
     assert pages[0].next_page == pages[1]
+
+
+def test_photo_collection_with_draft():
+    blg = blog.PhotoBlog(TEST_APP)
+    collection = blog.PhotoCollection(blg.blog, 'photos')
+    for i, info in enumerate(PHOTO_INFOS):
+        p = blog.Photo(blg, info['docname'], info)
+        if i == 2:
+            p.draft = True
+        collection.add(p)
+
+    assert len(list(collection)) == 2
 
 
 def test_get_pages_no_pagination():
@@ -108,3 +120,14 @@ def test_photo_prev_next():
     assert photo2.docname == 'c-photo'
     assert photo2.next is None
     assert photo2.prev == photo1
+
+
+def test_env_updated():
+    docname = 'bla.rst'
+    TEST_APP.builder.env.aphotoblog_photos_to_rebuild = {docname: True}
+    expected = [docname]
+    r = list(blog.env_updated(TEST_APP, TEST_APP.builder.env))
+
+    assert r == expected
+
+    TEST_APP.builder.env = get_env()

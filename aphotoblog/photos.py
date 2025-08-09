@@ -18,8 +18,10 @@ IMAGES_DIR = '_images'
 PHOTO_COLLECTION_TEMPLATE = 'aphotoblog/photo_collection.html'
 
 
-class PhotoNode(nodes.image):
-    pass
+class PhotoNode(nodes.General, nodes.Inline, nodes.Element):
+
+    def astext(self):
+        return self.get('uri', '')
 
 
 class PhotoDirective(Image):
@@ -27,6 +29,7 @@ class PhotoDirective(Image):
     option_spec = Image.option_spec.copy()
     option_spec.update({
         'date': str,
+        'draft': directives.flag,
     })
 
     def run(self):
@@ -67,12 +70,36 @@ def process_photos(app, doctree):
 
 
 def register_photos(app, env):
-    """Register the photos in PhotoBlog"""
+    """Register the photos in PhotoBlog. Checks for photos docs that need to be
+    rebuild due to linking changes """
 
     blog = PhotoBlog(app)
 
     for docname, photo_node in env.aphotoblog_photos.items():
         blog.register_photo(docname, photo_node)
+
+    # check photos that need to be rebuilt to link it to a different
+    # photo
+    old_photos = getattr(env, 'aphotoblog_photo_collection', {})
+    to_rebuild = {}
+    photo_coll = {}
+    for photo in blog.photos:
+        old = old_photos.get(photo.docname)
+        n = photo.next if not photo.next else photo.next.docname
+        p = photo.prev if not photo.prev else photo.prev.docname
+        if old and (old['next'] != n or old['prev'] != p):
+            to_rebuild[photo.docname] = True
+
+        photo_info = {}
+        photo_info['next'] = photo.next if not photo.next \
+            else photo.next.docname
+        photo_info['prev'] = photo.prev if not photo.prev \
+            else photo.prev.docname
+
+        photo_coll[photo.docname] = photo_info
+
+    env.aphotoblog_photos_to_rebuild = to_rebuild
+    env.aphotoblog_photo_collection = photo_coll
 
 
 def purge_photos(app, env, docname):

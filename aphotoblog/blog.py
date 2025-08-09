@@ -49,6 +49,7 @@ class Photo:
         self.date = info['date']
         self.img_uri = info['uri']
         self.fname = info['fname']
+        self.draft = 'draft' in info
         self._next = None
         self._prev = None
 
@@ -107,7 +108,8 @@ class PhotoCollection(PaginatedCollection):
     def __iter__(self):
         r = sorted(self._photos, key=lambda p: p.date, reverse=True)
         for p in r:
-            yield p
+            if not p.draft:
+                yield p
 
     def __getitem__(self, key):
         return self._photos_dict[key]
@@ -122,12 +124,20 @@ class PhotoCollection(PaginatedCollection):
 
 def link_photos(photos):
     photos = list(photos)
+    if not photos:
+        return
 
     photos[0].prev = photos[-1].next = None
     for i in range(1, len(photos)):
         photo = photos[i]
         photos[i - 1].next = photo
         photo.prev = photos[i - 1]
+
+
+def env_updated(app, env):
+    to_rebuild = getattr(env, 'aphotoblog_photos_to_rebuild', {})
+    for docname in to_rebuild:
+        yield docname
 
 
 def _get_pages(blog, collection, paginated_cls, page_size):

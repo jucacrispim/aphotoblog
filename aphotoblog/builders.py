@@ -1,20 +1,23 @@
 # -*- coding: utf-8 -*-
 
 import logging
+import os
+import pathlib
 from typing import Any
 
 from PIL import Image
 
 from sphinx.builders.dirhtml import DirectoryHTMLBuilder
 
-from sphinx.environment.adapters.asset import ImageAdapter
 from sphinx.util.display import status_iterator
-from sphinx.util.osutil import ensuredir, relative_uri
+from sphinx.util.osutil import ensuredir, relative_uri, copyfile, rmtree
 
 from .blog import Photo, PhotoBlog
+from .photos import PhotoNode
 
 
 THUMBNAILS_DIR = 'thumbnails'
+PHOTOS_DIR = '_photos'
 DEFAULT_THUMB_SIZE = (340, 226)
 
 TEMPLATES = {
@@ -29,6 +32,12 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
 
     name = 'aphotoblogbuilder'
 
+    def __init__(self, *args, **kwargs):
+        r = super().__init__(*args, **kwargs)
+        self.photodir = pathlib.Path(PHOTOS_DIR)
+        self.photos = {}
+        return r
+
     def handle_page(
         self,
         pagename: str,
@@ -37,7 +46,6 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
         outfilename: str | None = None,
         event_arg: Any = None,
     ) -> None:
-
         default_baseuri = self.get_target_uri(pagename)
         ctx = {}
 
@@ -47,6 +55,11 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
 
         if page_type == 'photo':
             item = blog.photos[pagename]
+            if item.draft:
+                outpath = outfilename or self.get_outfilename(pagename)
+                rmtree_ignore_notfound(outpath)
+                return
+
             ctx['is_vertical'] = self._check_is_vertical(item)
 
         elif page_type == 'post':
@@ -58,7 +71,7 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
         ctx['item'] = item
 
         def thumbnail(photo: Photo):
-            thumb = f'{self.imagedir}/{THUMBNAILS_DIR}/{photo.fname}'
+            thumb = f'{self.photodir}/{THUMBNAILS_DIR}/{photo.fname}'
             uri = relative_uri(default_baseuri, thumb) or default_baseuri
             return uri
 
@@ -69,44 +82,70 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
             pagename, ctx, templatename=templatename,
             outfilename=outfilename, event_arg=event_arg)
 
-    def gen_thumbnails(self):
-        thumb_dir = self.outdir / self.imagedir / THUMBNAILS_DIR
-        if not self.images:
-            return False
-        ensuredir(thumb_dir)
-        stringify_func = ImageAdapter(self.app.env).get_original_image_uri
+    def post_process_photos(self, docname, doctree):
+        for node in doctree.findall(PhotoNode):
+            uri = node['uri']
+            fname = os.path.basename(uri)
+            src_path = (
+                self.srcdir / self.app.env.config.photos_path / uri)
+            uri = self.app.builder.get_relative_uri(
+                docname,
+                self.photodir.as_posix())
+            node['uri'] = uri + fname
+            self.photos[src_path] = node
+
+    def copy_photo_files(self):
+        dest_dir = self.outdir / PHOTOS_DIR
+        thumbs_dir = dest_dir / THUMBNAILS_DIR
+        ensuredir(dest_dir)
+        ensuredir(thumbs_dir)
+
+        def stringify(item):
+            return item
+
+        to_copy = {k: v for k, v in self.photos.items()
+                   if not self._photo_node_is_draft(v)}
         for src in status_iterator(
-            self.images,
-            'generating thumbnails... ',
-            'brown',
-            len(self.images),
-            self.app.verbosity,
-            stringify_func=stringify_func,
+                to_copy,
+                'Copying photos and generating thumbnails...',
+                'brown',
+                len(to_copy),
+                self.app.verbosity,
+                stringify_func=stringify,
         ):
-            dest = self.images[src]
-            orig_img_path = self.outdir / self.imagedir / dest
-            thumb_path = thumb_dir / dest
 
-            thumb_size = getattr(
-                self.app.config,
-                'aphotoblog_thumbnail_size',
-                DEFAULT_THUMB_SIZE)
+            node = self.photos[src]
+            fname = os.path.basename(node['uri'])
+            dest_path = dest_dir / fname
+            thumb_path = thumbs_dir / fname
+
             try:
-                img = Image.open(orig_img_path)
-                crop = _crop_image(img, thumb_size)
-                crop.thumbnail(thumb_size)
-                crop.save(thumb_path)
-            except Exception as err:
-                logger.warning(
-                    "cannot create thumbnail file '%s': %s" %
-                    (self.srcdir / src, err)
-                )
+                copyfile(src, dest_path, force=True)
+            except FileNotFoundError:
+                continue
+            self._gen_thumbnail(src, thumb_path)
 
-        return True
+    def remove_old_drafts(self):
+        to_remove = {k: v for k, v in self.photos.items()
+                     if self._photo_node_is_draft(v)}
+        dest_dir = self.outdir / PHOTOS_DIR
+        thumbs_dir = dest_dir / THUMBNAILS_DIR
+        for _, node in to_remove.items():
+            fname = os.path.basename(node['uri'])
+            dest_path = dest_dir / fname
+            thumb_path = thumbs_dir / fname
+            rmtree_ignore_notfound(dest_path)
+            rmtree_ignore_notfound(thumb_path)
 
-    def copy_image_files(self):
-        super().copy_image_files()
-        self.gen_thumbnails()
+    def write_doc_serialized(self, docname, doctree):
+        self.post_process_photos(docname, doctree)
+        r = super().write_doc_serialized(docname, doctree)
+        return r
+
+    def finish(self):
+        super().finish()
+        self.remove_old_drafts()
+        self.copy_photo_files()
 
     def _page_type(self, docname):
         """Returns `photo` for photo pages, `post` for post pages
@@ -125,9 +164,37 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
     def _check_is_vertical(self, photo):
         """Checks if an image of a photo is vertical (height > width)"""
         img_path = photo.img_uri
-        img = Image.open(self.srcdir / img_path)
+        img = Image.open(self.srcdir / self.env.config.photos_path / img_path)
         w, h = img.size
         return h > w
+
+    def _photo_node_is_draft(self, node):
+        return 'draft' in node
+
+    def _gen_thumbnail(self, img_path, thumb_path):
+        thumb_size = getattr(
+            self.app.config,
+            'aphotoblog_thumbnail_size',
+            DEFAULT_THUMB_SIZE)
+        try:
+            img = Image.open(img_path)
+            crop = _crop_image(img, thumb_size)
+            crop.thumbnail(thumb_size)
+            crop.save(thumb_path)
+        except Exception as err:  # pragma no cover
+            logger.warning(
+                "cannot create thumbnail file '%s': %s" %
+                (img_path, err)
+            )
+
+
+def rmtree_ignore_notfound(*args, **kwargs):
+    try:
+        rmtree(*args, **kwargs)
+    except FileNotFoundError:
+        return False
+    else:
+        return True
 
 
 def _crop_image(img, size):

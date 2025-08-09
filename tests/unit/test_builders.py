@@ -28,19 +28,42 @@ def test_crop_image():
     assert new_img.size == size
 
 
-def test_gen_thumbnails():
-    images = {pathlib.Path(IMG_FILE): 'bla.jpg',
-              pathlib.Path(BAD_IMG_FILE): 'dont-exist.jpg'}
-    TEST_APP.env.original_image_uri = \
-        TEST_APP.builder.env.original_image_uri = images
+def test_post_process_photos():
+    doctree = new_document("")
+    node = PhotoNode()
+    node['uri'] = 'imgs/bla.jpg'
+    node['date'] = datetime.now()
+    node.source = '/some/path/to/my/file.rst'
+    doctree.append(node)
     builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
-    builder.imagedir = '_images'
-    builder.images = images
+    builder.srcdir = '/some/path/to'
+    builder.post_process_photos('my/file', doctree)
 
-    builder.copy_image_files()
+    assert len(builder.photos) == 1
+    for _, val in builder.photos.items():
+        assert node['uri'] == '../my/file/bla.jpg'
 
-    thumb = os.path.join(TEST_APP.outdir, '_images', 'thumbnails', 'bla.jpg')
-    bad_thumb = os.path.join(TEST_APP.outdir, '_images',
+
+def test_copy_photo_files():
+    node = PhotoNode()
+    node['uri'] = 'imgs/bla.jpg'
+    node.source = '/some/path/to/my/file.rst'
+    bad_node = PhotoNode()
+    bad_node['uri'] = 'imgs/dont-exist.jpg'
+    bad_node.source = '/some/path/to/my/other_file.rst'
+    photos = {pathlib.Path(IMG_FILE): node,
+              pathlib.Path(BAD_IMG_FILE): bad_node}
+    TEST_APP.env.original_image_uri = \
+        TEST_APP.builder.env.original_image_uri = photos
+    builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
+    builder.photodir = '_photos'
+    builder.photos = photos
+    builder.srcdir = '/some/path/to'
+
+    builder.copy_photo_files()
+
+    thumb = os.path.join(TEST_APP.outdir, '_photos', 'thumbnails', 'bla.jpg')
+    bad_thumb = os.path.join(TEST_APP.outdir, '_photos',
                              'thumbnails', 'dont-exist.jpg')
     assert os.path.exists(thumb)
     assert not os.path.exists(bad_thumb)
@@ -50,11 +73,27 @@ def test_gen_thumbnails():
     TEST_APP.env = get_env()
 
 
-def test_gen_thumbnails_without_images():
+def test_remove_drafts(mocker):
+    mocker.patch.object(builders, 'rmtree', Mock())
+    node = PhotoNode()
+    node['uri'] = 'imgs/bla.jpg'
+    node['draft'] = True
+    node.source = '/some/path/to/my/file.rst'
 
+    photos = {pathlib.Path(IMG_FILE): node}
+    TEST_APP.env.original_image_uri = \
+        TEST_APP.builder.env.original_image_uri = photos
     builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
-    r = builder.gen_thumbnails()
-    assert r is False
+    builder.photodir = '_photos'
+    builder.photos = photos
+    builder.srcdir = '/some/path/to'
+
+    builder.remove_old_drafts()
+
+    assert len(builders.rmtree.call_args_list) == 2
+
+    TEST_APP.builder.env = get_env()
+    TEST_APP.env = get_env()
 
 
 def test_handle_page_with_photo(mocker):
@@ -63,7 +102,7 @@ def test_handle_page_with_photo(mocker):
     doctree.children[0].children.append(new_document(""))
     docname = TEST_APP.builder.env.docname
     node = PhotoNode()
-    node['uri'] = 'photos/imgs/bla.jpg'
+    node['uri'] = 'imgs/bla.jpg'
     node['fname'] = 'bla.jpg'
     node['date'] = datetime.now()
     doctree.append(node)
@@ -85,6 +124,32 @@ def test_handle_page_with_photo(mocker):
     assert isinstance(ctx['item'], Photo)
     assert builders.THUMBNAILS_DIR in ctx['thumbnail'](ctx['item'])
     assert templatename == 'aphotoblog/photo.html'
+
+    TEST_APP.builder.env = get_env()
+    TEST_APP.env = get_env()
+
+
+def test_handle_page_with_draft_item(mocker):
+    doctree = new_document("")
+    doctree.children.append(new_document(""))
+    doctree.children[0].children.append(new_document(""))
+    docname = TEST_APP.builder.env.docname
+    node = PhotoNode()
+    node['uri'] = 'imgs/bla.jpg'
+    node['fname'] = 'bla.jpg'
+    node['date'] = datetime.now()
+    node['draft'] = True
+    doctree.append(node)
+    process_photos(TEST_APP, doctree)
+    register_photos(TEST_APP, TEST_APP.builder.env)
+
+    mocker.patch.object(builders.DirectoryHTMLBuilder, 'handle_page',
+                        Mock(spec=builders.DirectoryHTMLBuilder.handle_page))
+    builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
+
+    builder.handle_page(docname, {})
+
+    assert not builders.DirectoryHTMLBuilder.handle_page.called
 
     TEST_APP.builder.env = get_env()
     TEST_APP.env = get_env()
@@ -149,3 +214,50 @@ def test_handle_page_with_generic_doc(mocker):
 
     TEST_APP.builder.env = get_env()
     TEST_APP.env = get_env()
+
+
+def test_rmtree_ignore_notfound_error(mocker):
+    mocker.patch.object(builders, 'rmtree',
+                        Mock(side_effect=FileNotFoundError))
+    r = builders.rmtree_ignore_notfound('bla')
+    assert r is False
+
+
+def test_rmtree_ignore_notfound(mocker):
+    mocker.patch.object(builders, 'rmtree', Mock())
+    r = builders.rmtree_ignore_notfound('bla')
+    assert r is True
+
+
+def test_write_doc_serialized(mocker):
+    mocker.patch.object(builders.APhotoBlogBuilder,
+                        'post_process_photos',
+                        Mock())
+    mocker.patch.object(builders.DirectoryHTMLBuilder,
+                        'write_doc_serialized',
+                        Mock())
+
+    builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
+    builder.write_doc_serialized('a/doc', Mock())
+
+    assert builder.post_process_photos.called
+    assert builders.DirectoryHTMLBuilder.write_doc_serialized.called
+
+
+def test_finish(mocker):
+    mocker.patch.object(builders.APhotoBlogBuilder,
+                        'remove_old_drafts',
+                        Mock())
+    mocker.patch.object(builders.APhotoBlogBuilder,
+                        'copy_photo_files',
+                        Mock())
+    mocker.patch.object(builders.DirectoryHTMLBuilder,
+                        'finish',
+                        Mock())
+
+    builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
+    builder.finish()
+
+    assert builder.remove_old_drafts.called
+    assert builder.copy_photo_files.called
+    assert builders.DirectoryHTMLBuilder.finish.called

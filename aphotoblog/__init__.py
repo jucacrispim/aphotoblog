@@ -19,11 +19,14 @@ from ablog.post import (
     purge_posts,
 )
 from sphinx.jinja2glue import SphinxFileSystemLoader
+from sphinx.writers.html5 import HTML5Translator
 
 from .builders import APhotoBlogBuilder
+from .blog import env_updated
 from .posts import generate_archive_pages
 from .photos import (
     PhotoDirective,
+    PhotoNode,
     process_photos,
     generate_photo_pages,
     register_photos,
@@ -64,6 +67,8 @@ def setup(app):
         app.add_config_value(*args[:3])
 
     app.add_builder(APhotoBlogBuilder)
+    app.add_node(PhotoNode, html=(HTML5Translator.visit_image,
+                                  HTML5Translator.depart_image))
     app.add_directive("post", PostDirective)
     app.add_directive("postlist", PostListDirective)
     app.add_directive("photo", PhotoDirective)
@@ -74,6 +79,7 @@ def setup(app):
     app.connect("env-purge-doc", purge_posts)
     app.connect("env-purge-doc", purge_photos)
     app.connect("env-updated", register_photos)
+    app.connect("env-updated", env_updated)
     app.connect("doctree-resolved", process_postlist)
     app.connect("missing-reference", missing_reference)
     app.connect("html-collect-pages", generate_archive_pages)
