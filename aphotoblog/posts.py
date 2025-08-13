@@ -48,6 +48,7 @@ def generate_archive_pages(app):
                 "archive_feed": atom_feed and feed_archives,
                 "parlante_url": parlante_url,
                 "parlante_client_id": parlante_client_id,
+                "base_url": blog.blog_baseurl,
             }
             context["feed_title"] = context["title"]
 
@@ -62,6 +63,7 @@ def generate_archive_pages(app):
         "feed_path": blog.blog_path,
         "parlante_url": parlante_url,
         "parlante_client_id": parlante_client_id,
+        "base_url": blog.blog_baseurl,
     }
 
     for i, page in enumerate(blog.pages):

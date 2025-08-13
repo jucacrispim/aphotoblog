@@ -28,7 +28,13 @@
       <a href="{{ postlink(post) }}"><em>{{ _("Read more ...") }}</em></a>
     </p>
     {% endif %}
+    {% if ablog.parlante_url %}
+    <div class="comments-counter-container" data-url="{{base_url}}/{{abspathto(post)}}"></div>
+
+    {% endif %}
+
     <hr />
+
   </div>
   {% endfor %}
 {{super()}}
@@ -46,5 +52,10 @@
 </a>
 {% endif %}
 {% endblock %}
+
+{% if ablog.parlante_url %}
+<script src="{{ablog.parlante_url}}/parlante.js" async onload="parlanteCountComments('{{ablog.parlante_url}}', '{{ablog.parlante_client_id}}', 'comments-counter-container', 'comments-container')"></script>
+{% endif %}
+
 
 {% endblock %}

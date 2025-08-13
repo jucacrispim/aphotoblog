@@ -74,12 +74,16 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
 
         ctx['item'] = item
 
-        def _thumb(photo: Photo):
+        def thumb(photo: Photo):
             return thumbnail(photo, default_baseuri)
 
-        ctx['thumbnail'] = _thumb
+        def abspathto(to_doc):
+            return self.get_target_uri(to_doc.docname)
+
+        ctx['thumbnail'] = thumb
         ctx['thumb_width'] = self.thumb_size[0]
         ctx['thumb_height'] = self.thumb_size[1]
+        ctx['abspathto'] = abspathto
         ctx.update(addctx)
 
         return super().handle_page(
