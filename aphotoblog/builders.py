@@ -36,6 +36,10 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
         r = super().__init__(*args, **kwargs)
         self.photodir = pathlib.Path(PHOTOS_DIR)
         self.photos = {}
+        self.thumb_size = getattr(
+            self.app.config,
+            'aphotoblog_thumbnail_size',
+            DEFAULT_THUMB_SIZE)
         return r
 
     def handle_page(
@@ -70,12 +74,12 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
 
         ctx['item'] = item
 
-        def thumbnail(photo: Photo):
-            thumb = f'{self.photodir}/{THUMBNAILS_DIR}/{photo.fname}'
-            uri = relative_uri(default_baseuri, thumb) or default_baseuri
-            return uri
+        def _thumb(photo: Photo):
+            return thumbnail(photo, default_baseuri)
 
-        ctx['thumbnail'] = thumbnail
+        ctx['thumbnail'] = _thumb
+        ctx['thumb_width'] = self.thumb_size[0]
+        ctx['thumb_height'] = self.thumb_size[1]
         ctx.update(addctx)
 
         return super().handle_page(
@@ -172,20 +176,22 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
         return 'draft' in node
 
     def _gen_thumbnail(self, img_path, thumb_path):
-        thumb_size = getattr(
-            self.app.config,
-            'aphotoblog_thumbnail_size',
-            DEFAULT_THUMB_SIZE)
         try:
             img = Image.open(img_path)
-            crop = _crop_image(img, thumb_size)
-            crop.thumbnail(thumb_size)
+            crop = _crop_image(img, self.thumb_size)
+            crop.thumbnail(self.thumb_size)
             crop.save(thumb_path)
         except Exception as err:  # pragma no cover
             logger.warning(
                 "cannot create thumbnail file '%s': %s" %
                 (img_path, err)
             )
+
+
+def thumbnail(photo: Photo, default_baseuri):
+    thumb = f'{pathlib.Path(PHOTOS_DIR)}/{THUMBNAILS_DIR}/{photo.fname}'
+    uri = relative_uri(default_baseuri, thumb) or default_baseuri
+    return uri
 
 
 def rmtree_ignore_notfound(*args, **kwargs):

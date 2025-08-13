@@ -7,9 +7,26 @@
 {% block body %}
 <div class="aphotoblog-photo-container">
   {% for photo in photos %}
-  <a href="{{pathto(photo.docname)}}"><img src="{{ thumbnail(photo) }}"/></a>
+  <a href="{{pathto(photo.docname)}}">
+    <img loading="lazy" width="{{thumb_width}}" height="{{thumb_height}}" src="{{ thumbnail(photo) }}"/>
+  </a>
   {% endfor %}
 
 </div>
+
+{% block postlistnav %}
+{% if photos.previous_page %}
+<a href="{{ pathto(photos.previous_page.docname) }}" class="btn btn-neutral float-left">
+  <span> {{_('Previous')}} </span>
+</a>
+{% endif %}
+
+{% if photos.next_page %}
+<a href="{{ pathto(photos.next_page.docname) }}" class="btn btn-neutral float-right">
+  <span>{{_('Next')}}</span>
+</a>
+{% endif %}
+{% endblock %}
+
 
 {% endblock body %}

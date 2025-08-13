@@ -1,0 +1,5 @@
+<div class="aphotoblog-last-photos">
+  {% for photo in photos %}
+  <a href="{{pathto(photo.docname)}}"><img src="{{ thumbnail(photo) }}"/></a>
+  {% endfor %}
+</div>

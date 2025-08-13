@@ -4,7 +4,7 @@ from datetime import datetime
 import os
 
 from docutils import nodes
-from docutils.parsers.rst import directives
+from docutils.parsers.rst import directives, Directive
 from docutils.parsers.rst.directives.images import Image
 
 from .blog import PhotoBlog
@@ -14,7 +14,6 @@ DT_FMTS = [
     '%Y-%m-%d',
     '%Y-%m-%d %H:%M'
 ]
-IMAGES_DIR = '_images'
 PHOTO_COLLECTION_TEMPLATE = 'aphotoblog/photo_collection.html'
 
 
@@ -22,6 +21,10 @@ class PhotoNode(nodes.General, nodes.Inline, nodes.Element):
 
     def astext(self):
         return self.get('uri', '')
+
+
+class PhotoListNode(nodes.General, nodes.Element):
+    pass
 
 
 class PhotoDirective(Image):
@@ -51,6 +54,21 @@ class PhotoDirective(Image):
 
         photo_node = PhotoNode(self.block_text, **self.options)
         return [photo_node]
+
+
+class PhotoListDirective(Directive):
+
+    optional_arguments = 1
+
+    def run(self):
+        try:
+            length = int(self.arguments[0])
+        except (IndexError, ValueError):
+            length = 5
+
+        node = PhotoListNode()
+        node['length'] = length
+        return [node]
 
 
 def process_photos(app, doctree):

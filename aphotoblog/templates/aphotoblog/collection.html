@@ -1,16 +1,47 @@
-{% extends "ablog/collection.html" %}
+{% extends "page.html" %}
 {% block body %}
+
+{% macro postlink(post) -%}
+{% if post.external_link -%}
+{{- post.external_link -}}
+{% else %}
+{{- pathto(post.docname) }}{{ anchor(post) -}}
+{%- endif %}
+{%- endmacro %}
+
+
+{% for post in collection %}
+  <div class="section ablog-post">
+    <h1 class="ablog-post-title">
+      <a href="{{ postlink(post) }}">{{ post.title }}</a>
+    </h1>
+    <ul class="ablog-archive">
+      <li>
+        {% if post.published %}
+        <span>{{ post.date.strftime(ablog.post_date_format) }}</span>
+	{% endif %}
+      </li>
+    </ul>
+    {{ post.to_html(collection.docname, not summary) }}
+    {% if summary %}
+    <p class="ablog-post-expand">
+      <a href="{{ postlink(post) }}"><em>{{ _("Read more ...") }}</em></a>
+    </p>
+    {% endif %}
+    <hr />
+  </div>
+  {% endfor %}
 {{super()}}
 
 {% block postlistnav %}
 {% if collection.previous_page %}
-<a href="{{ pathto(collection.previous_page.docname) }}">
+<a href="{{ pathto(collection.previous_page.docname) }}" class="btn btn-neutral float-left">
   <span> {{_('Previous')}} </span>
 </a>
 {% endif %}
 
 {% if collection.next_page %}
-<a href="{{ pathto(collection.next_page.docname) }}">
+<a href="{{ pathto(collection.next_page.docname) }}" class="btn btn-neutral float-right">
   <span>{{_('Next')}}</span>
 </a>
 {% endif %}

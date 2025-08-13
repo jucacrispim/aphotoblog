@@ -146,3 +146,25 @@ def test_photo_node_astext():
     r = n.astext()
 
     assert r == '/some/file.jpg'
+
+
+def test_photolist_directive_run():
+    arguments = [10]
+    pd = photos.PhotoListDirective('the photo', arguments, {},
+                                   "xxx", 0, 0, "the text",
+                                   Mock(), Mock())
+    r = pd.run()
+
+    assert isinstance(r[0], photos.PhotoListNode)
+    assert r[0]['length'] == 10
+
+
+def test_photolist_directive_run_without_argument():
+    arguments = []
+    pd = photos.PhotoListDirective('the photo', arguments, {},
+                                   "xxx", 0, 0, "the text",
+                                   Mock(), Mock())
+    r = pd.run()
+
+    assert isinstance(r[0], photos.PhotoListNode)
+    assert r[0]['length'] == 5

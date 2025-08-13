@@ -33,7 +33,7 @@ def generate_archive_pages(app):
 
         context = {"parents": [], "title": catalog.title,
                    "header": catalog.header,
-                   "catalog": catalog.catalog, "summary": True}
+                   "catalog": catalog.catalog, "summary": summary}
 
         yield (catalog.docname, context, CATALOG_TEMPLATE)
 
@@ -70,5 +70,5 @@ def generate_archive_pages(app):
         yield (page.docname, context, COLLECTION_TEMPLATE)
 
     context = {"parents": [], "title": _("Drafts"),
-               "collection": blog.drafts, "summary": True}
+               "collection": blog.drafts, "summary": summary}
     yield (blog.drafts.docname, context, COLLECTION_TEMPLATE)

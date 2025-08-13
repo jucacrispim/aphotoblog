@@ -125,7 +125,7 @@ def test_photo_prev_next():
 def test_env_updated():
     docname = 'bla.rst'
     TEST_APP.builder.env.aphotoblog_photos_to_rebuild = {docname: True}
-    expected = [docname]
+    expected = [docname, 'index']
     r = list(blog.env_updated(TEST_APP, TEST_APP.builder.env))
 
     assert r == expected

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 
-import os
-
 from collections import defaultdict
+import os
+import pathlib
 from unittest.mock import Mock
 
 HERE = os.path.dirname(__file__)
@@ -15,6 +15,8 @@ class TestEnv:
         self.docname = 'testdoc'
         self.metadata = defaultdict(dict)
         self.config = TestConfig()
+        self.app = TEST_APP
+        self.resolve_references = Mock()
 
     def set_versioning_method(self, *args, **kwargs):
         pass
@@ -65,19 +67,26 @@ class TestConfig:
         self.photos_path = 'photos'
         self.parlante_url = None
         self.parlante_client_id = None
+        self.language = 'pt'
+        self.project = 'test'
 
     def __getitem__(self, key):
         return {}
 
 
-TEST_BUILDER = Mock(env=get_env(),
-                    get_relative_uri=lambda a, b: f'../{a}/')
-
 TEST_APP = Mock(config=TestConfig(),
-                builder=TEST_BUILDER,
-                env=get_env(),
                 srcdir=TEST_DATA_DIR,
                 confdir=TEST_DATA_DIR,
                 outdir='/tmp/aphotoblog-test',
                 doctreedir=TEST_DATA_DIR,
                 verbosity=1)
+
+TEST_BUILDER = Mock(env=get_env(),
+                    get_relative_uri=lambda a, b: f'../{a}/',
+                    get_target_uri=lambda a: '/bla',
+                    outdir=pathlib.Path('/some/dir'),
+                    config={'blog_baseurl': 'http://bla.net'},
+                    docwriter=Mock(parts={'fragment': 'bla'}))
+
+TEST_APP.builder = TEST_BUILDER
+TEST_APP.env = get_env()

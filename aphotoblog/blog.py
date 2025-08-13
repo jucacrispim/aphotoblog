@@ -139,6 +139,8 @@ def env_updated(app, env):
     for docname in to_rebuild:
         yield docname
 
+    yield 'index'
+
 
 def _get_pages(blog, collection, paginated_cls, page_size):
     if page_size is None or len(collection) == 0:

@@ -23,15 +23,19 @@ from sphinx.writers.html5 import HTML5Translator
 
 from .builders import APhotoBlogBuilder
 from .blog import env_updated
+from .feed import generate_photos_atom_feed, generate_all_atom_feed
 from .posts import generate_archive_pages
 from .photos import (
     PhotoDirective,
     PhotoNode,
+    PhotoListDirective,
+    PhotoListNode,
     process_photos,
     generate_photo_pages,
     register_photos,
     purge_photos,
 )
+from .writers import visit_photolist, depart_photolist
 
 
 __version__ = '0.1'
@@ -69,6 +73,8 @@ def setup(app):
     app.add_builder(APhotoBlogBuilder)
     app.add_node(PhotoNode, html=(HTML5Translator.visit_image,
                                   HTML5Translator.depart_image))
+    app.add_node(PhotoListNode, html=(visit_photolist, depart_photolist))
+    app.add_directive('photolist', PhotoListDirective)
     app.add_directive("post", PostDirective)
     app.add_directive("postlist", PostListDirective)
     app.add_directive("photo", PhotoDirective)
@@ -84,6 +90,8 @@ def setup(app):
     app.connect("missing-reference", missing_reference)
     app.connect("html-collect-pages", generate_archive_pages)
     app.connect("html-collect-pages", generate_atom_feeds)
+    app.connect("html-collect-pages", generate_photos_atom_feed)
+    app.connect("html-collect-pages", generate_all_atom_feed)
     app.connect('html-collect-pages', generate_photo_pages)
     app.connect("html-page-context", html_page_context)
     app.add_transform(CheckFrontMatter)
@@ -95,6 +103,7 @@ def setup(app):
         latex=(lambda s, n: s.visit_admonition(n),
                lambda s, n: s.depart_admonition(n)),
     )
+
     pkgdir = os.path.abspath(os.path.dirname(__file__))
     locale_dir = os.path.join(pkgdir, "locales")
     ablog_locale_dir = os.path.join(os.path.abspath(

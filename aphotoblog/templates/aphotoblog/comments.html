@@ -1,9 +1,9 @@
 {% if ablog.parlante_url %}
-<script src="{{ablog.parlante_url}}/parlante.js" async></script>
+<script src="{{ablog.parlante_url}}/parlante.js" async onload="parlanteLoadComments('{{ablog.parlante_url}}', '{{ablog.parlante_client_id}}', 'comments-container')"></script>
 <div id="comments-container"></div>
 
 <script>
-  parlanteLoadComments('{{ablog.parlante_url}}', "{{ablog.parlante_client_id}}", 'comments-container')
+
 </script>
 
 {% endif %}
