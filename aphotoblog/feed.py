@@ -25,7 +25,7 @@ def generate_photos_atom_feed(app):
     feed = FeedGenerator()
     feed.language(app.config.language)
     feed.id(base_url + str(photos_path))
-    feed.title(str(_('Photos')))
+    feed.title(str(_(f'Photos from {app.config.project}')))
     for photo in photos:
         photo_page_url = os.path.join(
             base_url,
