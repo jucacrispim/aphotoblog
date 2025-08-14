@@ -35,8 +35,8 @@ class PhotoBlog(Blog):
 
     def _aphotoblog_init(self):
         self.photos = self.blog['photos'] = PhotoCollection(
-            self.blog, 'photos', path=self.app.config.photos_path)
-        self.photos.docname = self.app.config.photos_path
+            self.blog, 'photos', path=self.app.config.aphotoblog_photo_path)
+        self.photos.docname = self.app.config.aphotoblog_photo_path
 
 
 class Photo:

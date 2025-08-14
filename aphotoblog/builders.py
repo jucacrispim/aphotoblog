@@ -5,10 +5,11 @@ import os
 import pathlib
 from typing import Any
 
+from docutils import nodes
 from PIL import Image
-
+from sphinx import addnodes
 from sphinx.builders.dirhtml import DirectoryHTMLBuilder
-
+from sphinx.builders.html import global_toctree_for_doc
 from sphinx.util.display import status_iterator
 from sphinx.util.osutil import ensuredir, relative_uri, copyfile, rmtree
 
@@ -77,7 +78,7 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
         def thumb(photo: Photo):
             return thumbnail(photo, default_baseuri)
 
-        def abspathto(to_doc):
+        def abspathto(to_doc):  # pragma no cover
             return self.get_target_uri(to_doc.docname)
 
         ctx['thumbnail'] = thumb
@@ -95,7 +96,7 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
             uri = node['uri']
             fname = os.path.basename(uri)
             src_path = (
-                self.srcdir / self.app.env.config.photos_path / uri)
+                self.srcdir / self.app.env.config.aphotoblog_photo_path / uri)
             uri = self.app.builder.get_relative_uri(
                 docname,
                 self.photodir.as_posix())
@@ -172,7 +173,8 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
     def _check_is_vertical(self, photo):
         """Checks if an image of a photo is vertical (height > width)"""
         img_path = photo.img_uri
-        img = Image.open(self.srcdir / self.env.config.photos_path / img_path)
+        img = Image.open(
+            self.srcdir / self.env.config.aphotoblog_photo_path / img_path)
         w, h = img.size
         return h > w
 
@@ -191,6 +193,14 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
                 (img_path, err)
             )
 
+    def _get_local_toctree(self, docname, collapse=True, **kwargs):
+        blog_path = self.env.config.blog_path
+        photo_path = self.env.config.aphotoblog_photo_path
+        toctree = aphotoblog_global_toctree_for_doc(
+            blog_path, photo_path, self.env, docname,
+            self, collapse=collapse, **kwargs)
+        return self.render_partial(toctree)['fragment']
+
 
 def thumbnail(photo: Photo, default_baseuri):
     thumb = f'{pathlib.Path(PHOTOS_DIR)}/{THUMBNAILS_DIR}/{photo.fname}'
@@ -205,6 +215,49 @@ def rmtree_ignore_notfound(*args, **kwargs):
         return False
     else:
         return True
+
+
+def aphotoblog_global_toctree_for_doc(blog_path, photo_path, *args, **kwargs):
+    r = global_toctree_for_doc(*args, **kwargs)
+    if not r:
+        return r
+    docname = args[1]
+    r = _toctree_add_current_class(blog_path, photo_path, docname, r)
+    return r
+
+
+def _toctree_add_current_class(blog_path, photo_path, docname, node):
+    for subnode in node.children:
+        recurse_nodes = (addnodes.compact_paragraph, nodes.list_item,
+                         nodes.bullet_list)
+        if isinstance(subnode,  recurse_nodes):
+            _toctree_add_current_class(blog_path, photo_path, docname, subnode)
+
+        elif isinstance(subnode, nodes.reference):  # pragma no branch
+            # for <a>, identify which entries point to the current
+            # document and therefore may not be collapsed
+            refuri = subnode['refuri']
+            isblog_menu = refuri.endswith(f'{blog_path}/')
+            isphoto_menu = refuri.endswith(f'{photo_path}/')
+            isempty_menu = refuri.endswith('../') or refuri == ""
+            isblog_item = docname.startswith(blog_path)
+            isphoto_item = docname.startswith(photo_path)
+            isblog = (isblog_menu or isempty_menu) and isblog_item
+            isphoto = (isphoto_menu or isempty_menu) and isphoto_item
+            if refuri == docname or isblog or isphoto:
+                if not subnode.get('anchorname'):  # pragma no branch
+                    # give the whole branch a 'current' class
+                    # (useful for styling it differently)
+                    branchnode = subnode
+                    while branchnode:
+                        branchnode['classes'].append('current')
+                        branchnode = branchnode.parent
+
+                while subnode:
+                    subnode['iscurrent'] = True
+                    subnode = subnode.parent
+
+    return node
 
 
 def _crop_image(img, size):

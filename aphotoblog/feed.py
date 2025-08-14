@@ -21,10 +21,10 @@ def generate_photos_atom_feed(app):
     photos = list(blog.photos)[:feed_length]
     builder = app.builder
     base_url = blog.blog_baseurl
-    photos_path = app.config.photos_path
+    aphotoblog_photo_path = app.config.aphotoblog_photo_path
     feed = FeedGenerator()
     feed.language(app.config.language)
-    feed.id(base_url + str(photos_path))
+    feed.id(base_url + str(aphotoblog_photo_path))
     feed.title(str(_(f'Photos from {app.config.project}')))
     for photo in photos:
         photo_page_url = os.path.join(
@@ -34,7 +34,7 @@ def generate_photos_atom_feed(app):
         entry = get_photo_atom_item(photo_page_url, img_url, photo)
         feed.add_entry(entry, order="append")
 
-    feed_path = builder.outdir / photos_path / 'atom.xml'
+    feed_path = builder.outdir / aphotoblog_photo_path / 'atom.xml'
     _write2file(feed_path, feed.atom_str(pretty=True).decode())
     if None:
         # silly stuff just to make it a generator to work with sphinx

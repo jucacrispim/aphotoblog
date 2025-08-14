@@ -1,12 +1,16 @@
 # -*- coding: utf-8 -*-
 
+from collections import defaultdict
 from datetime import datetime
 import os
 import pathlib
 import shutil
 from unittest.mock import Mock
 
+from docutils import nodes
 from docutils.utils import new_document
+from sphinx import addnodes
+
 from ablog.blog import Post
 from ablog.post import PostNode, _update_post_node
 from aphotoblog import builders
@@ -261,3 +265,142 @@ def test_finish(mocker):
     assert builder.remove_old_drafts.called
     assert builder.copy_photo_files.called
     assert builders.DirectoryHTMLBuilder.finish.called
+
+
+def test_get_local_toctree_without_nodes():
+    builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
+    builder.env.master_doctree = new_document("")
+    r = builder._get_local_toctree('blog/bla')
+    assert not r
+
+
+def test_get_local_toctree_blog_item(mocker):
+
+    toc = _create_test_toctree([
+        ('Blog', 'blog/'),
+        ('Photos', 'photos/')
+    ])
+
+    mocker.patch.object(builders, 'global_toctree_for_doc',
+                        Mock(return_value=toc))
+    builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
+    builder.render_partial = Mock(return_value=defaultdict(str))
+    builder._get_local_toctree('blog/bla')
+    blog_ref = toc[0][0][0]
+    assert 'current' in blog_ref['classes']
+
+    photos_ref = toc[0][1][0]
+    assert 'current' not in photos_ref['classes']
+
+
+def test_get_local_toctree_blog_item_rel_uri(mocker):
+
+    toc = _create_test_toctree([
+        ('Blog', '../'),
+        ('Photos', 'photos/')
+    ])
+
+    mocker.patch.object(builders, 'global_toctree_for_doc',
+                        Mock(return_value=toc))
+    builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
+    builder.render_partial = Mock(return_value=defaultdict(str))
+    builder._get_local_toctree('blog/bla')
+    blog_ref = toc[0][0][0]
+    assert 'current' in blog_ref['classes']
+
+    photos_ref = toc[0][1][0]
+    assert 'current' not in photos_ref['classes']
+
+
+def test_get_local_toctree_blog_item_empty_uri(mocker):
+
+    toc = _create_test_toctree([
+        ('Blog', ''),
+        ('Photos', 'photos/')
+    ])
+
+    mocker.patch.object(builders, 'global_toctree_for_doc',
+                        Mock(return_value=toc))
+    builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
+    builder.render_partial = Mock(return_value=defaultdict(str))
+    builder._get_local_toctree('blog/bla')
+    blog_ref = toc[0][0][0]
+    assert 'current' in blog_ref['classes']
+
+    photos_ref = toc[0][1][0]
+    assert 'current' not in photos_ref['classes']
+
+
+def test_get_local_toctree_photo_item(mocker):
+
+    toc = _create_test_toctree([
+        ('Blog', 'blog/'),
+        ('Photos', 'photos/')
+    ])
+
+    mocker.patch.object(builders, 'global_toctree_for_doc',
+                        Mock(return_value=toc))
+    builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
+    builder.render_partial = Mock(return_value=defaultdict(str))
+    builder._get_local_toctree('photos/bla')
+    blog_ref = toc[0][0][0]
+    assert 'current' not in blog_ref['classes']
+
+    photos_ref = toc[0][1][0]
+    assert 'current' in photos_ref['classes']
+
+
+def test_get_local_toctree_photo_item_rel_uri(mocker):
+
+    toc = _create_test_toctree([
+        ('Blog', 'blog/'),
+        ('Photos', '../')
+    ])
+
+    mocker.patch.object(builders, 'global_toctree_for_doc',
+                        Mock(return_value=toc))
+    builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
+    builder.render_partial = Mock(return_value=defaultdict(str))
+    builder._get_local_toctree('photos/bla')
+    blog_ref = toc[0][0][0]
+    assert 'current' not in blog_ref['classes']
+
+    photos_ref = toc[0][1][0]
+    assert 'current' in photos_ref['classes']
+
+
+def test_get_local_toctree_photo_item_empty_uri(mocker):
+
+    toc = _create_test_toctree([
+        ('Blog', 'blog/'),
+        ('Photos', '')
+    ])
+
+    mocker.patch.object(builders, 'global_toctree_for_doc',
+                        Mock(return_value=toc))
+    builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
+    builder.render_partial = Mock(return_value=defaultdict(str))
+    builder._get_local_toctree('photos/bla')
+    blog_ref = toc[0][0][0]
+    assert 'current' not in blog_ref['classes']
+
+    photos_ref = toc[0][1][0]
+    assert 'current' in photos_ref['classes']
+
+
+def _create_test_toctree(entries):
+
+    toc = addnodes.toctree()
+    toc['entries'] = entries
+
+    ul = nodes.bullet_list()
+    for title, refuri in entries:
+        li = nodes.list_item()
+        p = addnodes.compact_paragraph()
+        ref = nodes.reference('', '', refuri=refuri)
+        ref += nodes.Text(title)
+        p += ref
+        li += p
+        ul += li
+    toc += ul
+    return toc

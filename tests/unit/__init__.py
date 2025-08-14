@@ -64,11 +64,13 @@ class TestConfig:
         self.aphotoblog_page_size = 2
         self.aphotoblog_photo_page_size = 2
         self.aphotoblog_post_summary = True
-        self.photos_path = 'photos'
+        self.aphotoblog_photo_path = 'photos'
         self.parlante_url = None
         self.parlante_client_id = None
         self.language = 'pt'
         self.project = 'test'
+        self.include_patterns = ""
+        self.exclude_patterns = ""
 
     def __getitem__(self, key):
         return {}

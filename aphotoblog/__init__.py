@@ -45,7 +45,7 @@ CONFIG += [
     ('aphotoblog_page_size', None, True),
     ('aphotoblog_photo_page_size', None, True),
     ('aphotoblog_post_summary', True, True),
-    ("photos_path", "photos", True, require_config_type(str)),
+    ("aphotoblog_photo_path", "photos", True, require_config_type(str)),
     ("parlante_url", None, True, require_config_type(str)),
     ("parlante_client_id", None, True, require_config_type(str)),
 ]
