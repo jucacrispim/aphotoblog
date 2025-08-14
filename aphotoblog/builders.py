@@ -55,6 +55,7 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
         ctx = {}
 
         page_type = self._page_type(pagename)
+
         templatename = TEMPLATES.get(page_type, templatename)
         blog = PhotoBlog(self.app)
 
@@ -151,6 +152,14 @@ class APhotoBlogBuilder(DirectoryHTMLBuilder):
         r = super().write_doc_serialized(docname, doctree)
         return r
 
+    def prepare_writing(self, docnames):
+        super().prepare_writing(docnames)
+        # we have to use dirhtml as name because the search js
+        # checks for it in order to create the results links.
+        # if the builder is not called dirhtml the links in the
+        # search results will be wrong
+        self.globalcontext['builder'] = 'dirhtml'
+
     def finish(self):
         super().finish()
         self.remove_old_drafts()
@@ -227,6 +236,8 @@ def aphotoblog_global_toctree_for_doc(blog_path, photo_path, *args, **kwargs):
 
 
 def _toctree_add_current_class(blog_path, photo_path, docname, node):
+    # here we check if a page is a blog post, a blog post list, a photo page
+    # or a photo list page to mark the blog/photo menu as active.
     for subnode in node.children:
         recurse_nodes = (addnodes.compact_paragraph, nodes.list_item,
                          nodes.bullet_list)
@@ -234,8 +245,6 @@ def _toctree_add_current_class(blog_path, photo_path, docname, node):
             _toctree_add_current_class(blog_path, photo_path, docname, subnode)
 
         elif isinstance(subnode, nodes.reference):  # pragma no branch
-            # for <a>, identify which entries point to the current
-            # document and therefore may not be collapsed
             refuri = subnode['refuri']
             isblog_menu = refuri.endswith(f'{blog_path}/')
             isphoto_menu = refuri.endswith(f'{photo_path}/')

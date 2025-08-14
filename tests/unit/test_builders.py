@@ -388,6 +388,17 @@ def test_get_local_toctree_photo_item_empty_uri(mocker):
     assert 'current' in photos_ref['classes']
 
 
+def test_prepare_writing(mocker):
+    mocker.patch.object(builders.DirectoryHTMLBuilder,
+                        'prepare_writing',
+                        Mock())
+    builder = builders.APhotoBlogBuilder(TEST_APP, TEST_APP.builder.env)
+    builder.globalcontext = {}
+    builder.prepare_writing('somedoc')
+
+    assert builder.globalcontext['builder'] == 'dirhtml'
+
+
 def _create_test_toctree(entries):
 
     toc = addnodes.toctree()
